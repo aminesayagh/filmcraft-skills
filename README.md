@@ -1,0 +1,20 @@
+# filmcraft-skills
+
+Claude Code skills to edit videos in FilmCraft, the ArtCraft video editor. Scripts find what to change and drive FilmCraft through its MCP server; the result is a FilmCraft project the user can adjust.
+
+Recording the screen is separate work: see `screen-recording-skills`.
+
+## Skills
+
+| Skill | What it does | State |
+| -- | -- | -- |
+| [cut-pauses](skills/cut-pauses/SKILL.md) | Shortens the parts of a screen recording where nothing moves and nobody speaks | Tried on copies of two real recordings without sound; sound tried on an invented video only |
+
+## Install
+
+```sh
+./install.sh   # links each skill of skills/ into ~/.claude/skills; reports a name already taken there
+./check.sh     # runs the self-checks, on invented videos
+```
+
+Needs Claude Code, Python 3 with NumPy, `ffmpeg`, and FilmCraft with `filmcraft-cli` in the path (tried with 0.21.1). Videos are not in this repository.
