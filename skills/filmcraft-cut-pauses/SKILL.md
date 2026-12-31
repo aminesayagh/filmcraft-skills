@@ -14,6 +14,10 @@ Always use the script. Never cut by hand, by clicking in the FilmCraft window, o
 3. **Cut:** the same command with `cut`. It writes `VIDEO-cut.fcproj` and `VIDEO-cut.mp4` beside VIDEO, then checks every frame of the result against the plan. If the check fails, say so and don't hand over the video.
 4. **Look** at a few pictures of the result, then give the user the paths of the video and the project.
 
+## In a working folder
+
+When the video has a working folder (`filmcraft-bookmarks`), give the **folder** instead of the video: `plan FOLDER`, then `cut FOLDER`. It cuts inside `project.fcproj`, makes no video, never cuts in an action, and leaves 0.8 s before each one for the cursor. It must be the first edit: a project already cut is refused. The project must be closed in the FilmCraft window.
+
 ## Settings
 
 - `--keep`: seconds left of each pause (1 by default). Lower is faster to watch. The user decides.

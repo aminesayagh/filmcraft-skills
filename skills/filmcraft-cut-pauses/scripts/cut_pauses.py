@@ -4,6 +4,8 @@
   cut_pauses.py plan VIDEO [--keep 1.0] [--band 0]   list the cuts and the new length; writes nothing
   cut_pauses.py cut  VIDEO [--keep 1.0] [--band 0]   same list, then writes beside VIDEO:
                                                      VIDEO-cut.fcproj (to adjust in FilmCraft) and VIDEO-cut.mp4
+  cut_pauses.py plan|cut FOLDER [...]                a working folder of filmcraft-bookmarks: cuts inside its project,
+                                                     and never in an action, nor just before it (the cursor arrives)
   cut_pauses.py --check                              self-check on an invented video
 
 A pause is a still screen; when the video has sound, it must be silent too.
@@ -12,7 +14,7 @@ A pause is a still screen; when the video has sound, it must be silent too.
         Each caption then stays long enough to be read, from the width of its text.
 VIDEO is never changed, and an existing output is never overwritten.
 """
-import argparse, json, os, re, subprocess, sys, tempfile
+import argparse, glob, json, os, re, subprocess, sys, tempfile
 from fractions import Fraction
 import numpy as np
 
@@ -20,6 +22,7 @@ import numpy as np
 MOVED = 60       # changed pixels between two frames; a blinking text caret stays under, a moving mouse goes over
 SILENCE = "-35dB"
 SHORTEST = 0.3   # seconds; a smaller cut is not worth a jump
+BEFORE, AFTER = 0.8, 0.2  # seconds kept around an action: the cursor arrives, the result starts to show
 
 
 def probe(video):
@@ -99,7 +102,7 @@ def plan(moves, sound, caps, fps, keep):
     return [(a + (b - a - c) // 2, a + (b - a - c) // 2 + c) for a, b, c in cuts if c >= least]
 
 
-def analyse(video, keep, band):
+def analyse(video, keep, band, actions=()):
     w, h, fps, has_sound = probe(video)
     if not 0 <= band < h:
         sys.exit(f"--band must be between 0 and the height of the picture ({h})")
@@ -113,7 +116,10 @@ def analyse(video, keep, band):
         sys.exit(f"{n} frames in the file but {len(moves)} read: the file may be damaged")
     moves[0] = 0
     caps = captions(video, w, h, band, fps) if band else []
-    cuts = plan(moves, loud(video, float(fps), n) if has_sound else np.zeros(n, bool), caps, float(fps), keep)
+    busy = loud(video, float(fps), n) if has_sound else np.zeros(n, bool)
+    for a, b in actions:  # seconds
+        busy[max(0, int((a - BEFORE) * fps)):int((b + AFTER) * fps) + 1] = True
+    cuts = plan(moves, busy, caps, float(fps), keep)
     return dict(w=w, h=h, fps=fps, sound=has_sound, n=n, cuts=cuts, caps=caps)
 
 
@@ -173,16 +179,41 @@ def cut(video, p):
     try:
         item = fc.run("file.import", paths=[video])["items"][0]
         fc.run("timeline.delete", clips=fc.run("file.newSequenceFromClip", items=[item])["clips"])
-        at = 0
-        for a, b in kept(p["n"], p["cuts"]):
-            fc.run("timeline.place", item=item, track="V1", frame=at, insert=False, sourceIn={"frame": a}, duration={"frame": b - a})
-            at += b - a
+        place(fc, item, p)
         fc.run("file.saveAs", path=project)
         fc.run("file.exportMedia", path=movie, format="h264", bitrateMode="crf", crf=19, audio=p["sound"], wait=True)
     finally:
         fc.close()
     verify(video, movie, p)
     print(f"project: {project}\nvideo:   {movie}")
+
+
+def place(fc, item, p):
+    at = 0
+    for a, b in kept(p["n"], p["cuts"]):
+        fc.run("timeline.place", item=item, track="V1", frame=at, insert=False, sourceIn={"frame": a}, duration={"frame": b - a})
+        at += b - a
+
+
+def in_project(folder, do, keep, band):
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../filmcraft-bookmarks/scripts"))
+    from bookmarks import Project
+    w = Project(folder)
+    actions = [(m["start_ms"] / 1000, m["end_ms"] / 1000) for m in w.marks() if m["type"] == 2]
+    p = analyse(glob.glob(os.path.join(glob.escape(w.folder), "original.*"))[0], keep, band, actions)
+    show(p); print(f"{len(actions)} actions protected")
+    if do == "cut" and p["cuts"]:
+        clips = [c for t in w.sequence()["video"] for c in t["items"]]
+        if len(clips) != 1 or clips[0]["durationFrames"] != p["n"] or clips[0]["speed"] != 1:
+            sys.exit("the project is already edited: nothing changed. Cut the pauses first, before any other edit")
+        w.fc.run("timeline.delete", clips=[clips[0]["clip"]])
+        place(w.fc, w.item, p)
+        got = [(round(c["sourceIn"] / 254016000000 * float(p["fps"])), c["durationFrames"]) for c in w.clips()]
+        if got != [(a, b - a) for a, b in kept(p["n"], p["cuts"])]:
+            sys.exit("check failed: the clips are not where they were planned. The project was not saved")
+        w.save(); print(f"project: {w.path}")
+    elif do == "cut": print("nothing to cut")
+    w.close()
 
 
 def verify(video, movie, p):
@@ -217,6 +248,15 @@ def check():
         assert q["cuts"] and all(b <= 61 or a >= 119 for a, b in q["cuts"]), q["cuts"]  # never over the tone
         cut(talk, q)
         assert probe(talk[:-4] + "-cut.mp4")[3], "the sound was lost"
+        # the same video in a working folder, with an action in the middle of the pause
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../filmcraft-bookmarks/scripts"))
+        import bookmarks
+        w = os.path.join(d, "work"); bookmarks.new(mute, w)
+        b = bookmarks.Project(w); b.add(dict(id=1, type=2, name="click", start_ms=3000, end_ms=3200, result=1, gesture=1)); b.save(); b.close()
+        in_project(w, "cut", .2, 0)
+        b = bookmarks.Project(w); r = list(bookmarks.rows(b, b.marks()))[0]; clips = b.clips(); b.close()
+        assert len(clips) == 3 and r["state"] == "whole" and r["now"][0][0] < 2.4, (r, len(clips))
+        assert any(c["sourceIn"] / bookmarks.TICKS <= 2.2 and c["sourceOut"] / bookmarks.TICKS >= 3.4 for c in clips), "cut too close to the action"
         # a caption that needs 100 of its 120 frames loses 20 at most
         z = np.zeros(120, bool)
         assert sum(b - a for a, b in plan([0] * 120, z, [(0, 120, 100)], 30, 1)) == 20
@@ -232,6 +272,8 @@ if __name__ == "__main__":
     a.add_argument("--keep", type=float, default=1.0); a.add_argument("--band", type=int, default=0)
     a = a.parse_args()
     video = os.path.abspath(a.video)
+    if os.path.isdir(video):
+        sys.exit(in_project(video, a.do, a.keep, a.band))
     if not os.path.isfile(video):
         sys.exit(f"no such file: {video}")
     p = analyse(video, a.keep, a.band)

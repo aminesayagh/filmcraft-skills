@@ -9,6 +9,11 @@ Recording the screen is separate work: see `chrome-skills`.
 | Skill | What it does | State |
 | -- | -- | -- |
 | [filmcraft-cut-pauses](skills/filmcraft-cut-pauses/SKILL.md) | Shortens the parts of a screen recording where nothing moves and nobody speaks | Tried on copies of two real recordings without sound; sound tried on an invented video only |
+| [filmcraft-bookmarks](skills/filmcraft-bookmarks/SKILL.md) | Makes the working folder of a video; adds, reads and searches its scenes, actions and waits, at their place after the cuts | Invented videos only |
+| [filmcraft-cursor](skills/filmcraft-cursor/SKILL.md) | Draws a cursor around the actions of a recording made without one | Invented videos only |
+| [filmcraft-export](skills/filmcraft-export/SKILL.md) | Exports numbered versions, each with its project | Invented videos only |
+
+What a video shows, and why, is decided before: see `media-skills`.
 
 ## Install
 
