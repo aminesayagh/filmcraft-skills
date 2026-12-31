@@ -137,7 +137,7 @@ class FilmCraft:
         self.data = tempfile.TemporaryDirectory()
         self.p = subprocess.Popen(["filmcraft-cli", "mcp", "--data-dir", self.data.name], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
         self.n = 0
-        self.rpc("initialize", {"protocolVersion": "2024-11-05", "capabilities": {}, "clientInfo": {"name": "cut-pauses", "version": "1"}})
+        self.rpc("initialize", {"protocolVersion": "2024-11-05", "capabilities": {}, "clientInfo": {"name": "filmcraft-cut-pauses", "version": "1"}})
         self.send({"jsonrpc": "2.0", "method": "notifications/initialized"})
 
     def send(self, m):

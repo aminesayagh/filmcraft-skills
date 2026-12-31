@@ -2,13 +2,13 @@
 
 Claude Code skills to edit videos in FilmCraft, the ArtCraft video editor. Scripts find what to change and drive FilmCraft through its MCP server; the result is a FilmCraft project the user can adjust.
 
-Recording the screen is separate work: see `screen-recording-skills`.
+Recording the screen is separate work: see `chrome-skills`.
 
 ## Skills
 
 | Skill | What it does | State |
 | -- | -- | -- |
-| [cut-pauses](skills/cut-pauses/SKILL.md) | Shortens the parts of a screen recording where nothing moves and nobody speaks | Tried on copies of two real recordings without sound; sound tried on an invented video only |
+| [filmcraft-cut-pauses](skills/filmcraft-cut-pauses/SKILL.md) | Shortens the parts of a screen recording where nothing moves and nobody speaks | Tried on copies of two real recordings without sound; sound tried on an invented video only |
 
 ## Install
 

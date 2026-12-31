@@ -1,5 +1,5 @@
 ---
-name: cut-pauses
+name: filmcraft-cut-pauses
 description: Shorten the pauses of a screen recording (still screen, and silence when it has sound) with a script that cuts in FilmCraft through its MCP server, and gives a FilmCraft project plus a new video. Use when the user asks to cut, remove or shorten pauses, dead time, silence, waiting or parts where the screen doesn't move in a video, or to tighten a recording. Not for recording the screen, and not for changing a video's speed.
 ---
 
